@@ -1,11 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:nutritrack/models/food_item.dart';
+import 'package:nutritrack/providers/food_search_provider.dart';
 import 'package:nutritrack/services/food_api_service.dart';
 import 'package:nutritrack/widgets/calorie_progress_card.dart';
+import 'package:nutritrack/widgets/error_retry_view.dart';
 
 void main() {
   test('FoodItem.fromJson parses valid Open Food Facts product', () {
@@ -89,5 +93,90 @@ void main() {
     expect(find.text('1200 / 2000 kcal'), findsOneWidget);
     expect(find.text('800 kcal remaining today'), findsOneWidget);
     expect(find.text('85.5 g'), findsOneWidget);
+  });
+
+  test('FoodApiService handles offline SocketException gracefully', () async {
+    final mockClient = MockClient(
+      (_) async => throw const SocketException('No network'),
+    );
+    final service = FoodApiService(client: mockClient);
+
+    expect(
+      () => service.searchFoods('chicken'),
+      throwsA(
+        predicate<FoodApiException>(
+          (e) => e.message.contains('No internet connection'),
+        ),
+      ),
+    );
+  });
+
+  test('FoodApiService handles TimeoutException gracefully', () async {
+    final mockClient = MockClient(
+      (_) async => throw TimeoutException('Timed out'),
+    );
+    final service = FoodApiService(client: mockClient);
+
+    expect(
+      () => service.searchFoods('apple'),
+      throwsA(
+        predicate<FoodApiException>(
+          (e) => e.message.contains('timed out'),
+        ),
+      ),
+    );
+  });
+
+  test('FoodSearchProvider transitions to empty and supports retry', () async {
+    int attempts = 0;
+    final mockClient = MockClient((_) async {
+      attempts++;
+      if (attempts == 1) {
+        return http.Response(jsonEncode({'products': []}), 200);
+      }
+      return http.Response(
+        jsonEncode({
+          'products': [
+            {
+              'code': '999',
+              'product_name': 'Greek Yogurt',
+              'brands': 'Test',
+              'nutriments': {'energy-kcal_100g': 59},
+            },
+          ],
+        }),
+        200,
+      );
+    });
+
+    final provider = FoodSearchProvider(
+      apiService: FoodApiService(client: mockClient),
+    );
+
+    await provider.search('yogurt');
+    expect(provider.status, SearchStatus.empty);
+
+    await provider.retry();
+    expect(provider.status, SearchStatus.loaded);
+    expect(provider.results.first.name, 'Greek Yogurt');
+  });
+
+  testWidgets('ErrorRetryView invokes callback when Retry is tapped',
+      (tester) async {
+    bool retried = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ErrorRetryView(
+            message: 'No internet connection.',
+            onRetry: () => retried = true,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('No internet connection.'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
+    expect(retried, isTrue);
   });
 }
