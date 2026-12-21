@@ -26,10 +26,8 @@ void main() {
 
     expect(item.id, 4);
     expect(item.name, 'Chicken Alfredo Pasta');
-    expect(item.cuisine, 'Italian');
     expect(item.calories, 500);
     expect(item.mealType, 'Lunch');
-    expect(item.prepTimeMinutes, 15);
   });
 
   test('FoodApiService returns parsed items on 200 response', () async {

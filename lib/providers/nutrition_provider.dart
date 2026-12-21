@@ -22,6 +22,18 @@ class NutritionProvider extends ChangeNotifier {
   List<WeightEntry> get weights => _weights;
   bool get isSaving => _isSaving;
 
+  List<MealEntry> get savedUniqueMeals {
+    final seen = <String>{};
+    final unique = <MealEntry>[];
+    for (final meal in _meals) {
+      final key = meal.name.trim().toLowerCase();
+      if (seen.add(key)) {
+        unique.add(meal);
+      }
+    }
+    return unique;
+  }
+
   List<MealEntry> get todayMeals {
     final now = DateTime.now();
     return _meals.where((m) {

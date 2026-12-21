@@ -21,22 +21,13 @@ class FoodSearchProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   Future<void> search(String query) async {
-    final trimmed = query.trim();
-    if (trimmed.isEmpty) {
-      _status = SearchStatus.idle;
-      _results = [];
-      _errorMessage = null;
-      notifyListeners();
-      return;
-    }
-
-    _lastQuery = trimmed;
+    _lastQuery = query.trim();
     _status = SearchStatus.loading;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final items = await _apiService.searchFoods(trimmed);
+      final items = await _apiService.searchFoods(_lastQuery);
       _results = items;
       _status = items.isEmpty ? SearchStatus.empty : SearchStatus.loaded;
     } on FoodApiException catch (e) {
@@ -45,7 +36,7 @@ class FoodSearchProvider extends ChangeNotifier {
       _status = SearchStatus.error;
     } catch (_) {
       _results = [];
-      _errorMessage = 'Something went wrong while fetching nutrition data.';
+      _errorMessage = 'Something went wrong while fetching meals.';
       _status = SearchStatus.error;
     }
     notifyListeners();

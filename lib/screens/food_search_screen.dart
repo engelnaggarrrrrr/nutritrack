@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/food_item.dart';
 import '../providers/food_search_provider.dart';
+import '../providers/nutrition_provider.dart';
 import '../widgets/error_retry_view.dart';
 import 'add_meal_screen.dart';
 
@@ -14,13 +15,17 @@ class FoodSearchScreen extends StatefulWidget {
 
 class _FoodSearchScreenState extends State<FoodSearchScreen> {
   final _searchController = TextEditingController();
-  final List<String> _quickTags = [
-    'Chicken',
-    'Salad',
-    'Pasta',
-    'Soup',
-    'Smoothie',
-  ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final provider = context.read<FoodSearchProvider>();
+      if (provider.status == SearchStatus.idle) {
+        provider.search('');
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -29,14 +34,22 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   }
 
   void _runSearch(String query) {
-    _searchController.text = query;
     FocusScope.of(context).unfocus();
     context.read<FoodSearchProvider>().search(query);
+  }
+
+  void _openLogMeal(FoodItem item) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AddMealScreen(initialFood: item),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final searchProvider = context.watch<FoodSearchProvider>();
+    final savedMeals = context.watch<NutritionProvider>().savedUniqueMeals;
 
     return Column(
       children: [
@@ -47,7 +60,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
             textInputAction: TextInputAction.search,
             onSubmitted: _runSearch,
             decoration: InputDecoration(
-              hintText: 'Search meals (e.g. chicken, salad, pasta)...',
+              hintText: 'Search meals (e.g. chicken, salad)...',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(
                 icon: const Icon(Icons.arrow_forward),
@@ -59,49 +72,17 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
             ),
           ),
         ),
-        SizedBox(
-          height: 44,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: _quickTags.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final tag = _quickTags[index];
-              return ActionChip(
-                label: Text(tag),
-                onPressed: () => _runSearch(tag),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 8),
-        Expanded(child: _buildBody(searchProvider)),
+        Expanded(child: _buildBody(searchProvider, savedMeals)),
       ],
     );
   }
 
-  Widget _buildBody(FoodSearchProvider provider) {
+  Widget _buildBody(
+    FoodSearchProvider provider,
+    List savedMeals,
+  ) {
     switch (provider.status) {
       case SearchStatus.idle:
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.search_rounded, size: 54, color: Colors.grey[400]),
-                const SizedBox(height: 10),
-                Text(
-                  'Search meals and calories from the live Recipes API',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey[600]),
-                ),
-              ],
-            ),
-          ),
-        );
-
       case SearchStatus.loading:
         return const Center(child: CircularProgressIndicator());
 
@@ -109,16 +90,9 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
         return Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.inbox_outlined, size: 52, color: Colors.grey[400]),
-                const SizedBox(height: 10),
-                Text(
-                  'No meals found for "${provider.lastQuery}".',
-                  textAlign: TextAlign.center,
-                ),
-              ],
+            child: Text(
+              'No meals found for "${provider.lastQuery}".',
+              textAlign: TextAlign.center,
             ),
           ),
         );
@@ -130,22 +104,47 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
         );
 
       case SearchStatus.loaded:
-        return ListView.builder(
+        return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          itemCount: provider.results.length,
-          itemBuilder: (context, index) {
-            final item = provider.results[index];
-            return _FoodResultTile(
-              item: item,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => AddMealScreen(initialFood: item),
-                  ),
+          children: [
+            if (savedMeals.isNotEmpty) ...[
+              Text(
+                'My Saved Meals',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              ...savedMeals.map((meal) {
+                final item = FoodItem(
+                  id: 0,
+                  name: meal.name,
+                  calories: meal.calories,
+                  mealType: meal.mealType,
                 );
-              },
-            );
-          },
+                return _FoodResultTile(
+                  item: item,
+                  onTap: () => _openLogMeal(item),
+                );
+              }),
+              const SizedBox(height: 14),
+            ],
+            Text(
+              'Online Meals',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 6),
+            ...provider.results.map(
+              (item) => _FoodResultTile(
+                item: item,
+                onTap: () => _openLogMeal(item),
+              ),
+            ),
+          ],
         );
     }
   }
@@ -177,9 +176,7 @@ class _FoodResultTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: Text(
-          '${item.cuisine} • ${item.calories} kcal • ${item.prepTimeMinutes} min',
-        ),
+        subtitle: Text('${item.calories} kcal'),
         trailing: const Icon(Icons.add_circle_outline),
       ),
     );

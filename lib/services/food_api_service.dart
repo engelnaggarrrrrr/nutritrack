@@ -19,13 +19,13 @@ class FoodApiService {
 
   Future<List<FoodItem>> searchFoods(String query) async {
     final cleanQuery = query.trim();
-    if (cleanQuery.isEmpty) return [];
-
-    final uri = Uri.https(
-      'dummyjson.com',
-      '/recipes/search',
-      {'q': cleanQuery, 'limit': '20'},
-    );
+    final uri = cleanQuery.isEmpty
+        ? Uri.https('dummyjson.com', '/recipes', {'limit': '10'})
+        : Uri.https(
+            'dummyjson.com',
+            '/recipes/search',
+            {'q': cleanQuery, 'limit': '15'},
+          );
 
     try {
       final response = await _client
