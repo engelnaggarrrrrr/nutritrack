@@ -15,11 +15,11 @@ class FoodSearchScreen extends StatefulWidget {
 class _FoodSearchScreenState extends State<FoodSearchScreen> {
   final _searchController = TextEditingController();
   final List<String> _quickTags = [
-    'Oats',
     'Chicken',
-    'Banana',
-    'Greek Yogurt',
-    'Almonds',
+    'Salad',
+    'Pasta',
+    'Soup',
+    'Smoothie',
   ];
 
   @override
@@ -47,7 +47,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
             textInputAction: TextInputAction.search,
             onSubmitted: _runSearch,
             decoration: InputDecoration(
-              hintText: 'Search foods (e.g. oats, rice, apple)...',
+              hintText: 'Search meals (e.g. chicken, salad, pasta)...',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(
                 icon: const Icon(Icons.arrow_forward),
@@ -93,7 +93,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                 Icon(Icons.search_rounded, size: 54, color: Colors.grey[400]),
                 const SizedBox(height: 10),
                 Text(
-                  'Search live nutrition data from Open Food Facts',
+                  'Search meals and calories from the live Recipes API',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.grey[600]),
                 ),
@@ -115,7 +115,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                 Icon(Icons.inbox_outlined, size: 52, color: Colors.grey[400]),
                 const SizedBox(height: 10),
                 Text(
-                  'No food items found for "${provider.lastQuery}".',
+                  'No meals found for "${provider.lastQuery}".',
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -125,7 +125,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
       case SearchStatus.error:
         return ErrorRetryView(
-          message: provider.errorMessage ?? 'Failed to load food data.',
+          message: provider.errorMessage ?? 'Failed to load meal data.',
           onRetry: provider.retry,
         );
 
@@ -164,18 +164,13 @@ class _FoodResultTile extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: ListTile(
         onTap: onTap,
-        leading: item.imageUrl != null && item.imageUrl!.isNotEmpty
-            ? ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  item.imageUrl!,
-                  width: 46,
-                  height: 46,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const Icon(Icons.fastfood),
-                ),
-              )
-            : const Icon(Icons.fastfood_outlined, size: 32),
+        leading: CircleAvatar(
+          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+          child: Icon(
+            Icons.fastfood,
+            color: Theme.of(context).colorScheme.onPrimaryContainer,
+          ),
+        ),
         title: Text(
           item.name,
           maxLines: 1,
@@ -183,13 +178,8 @@ class _FoodResultTile extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
-          '${item.brand} • ${item.caloriesPer100g} kcal / 100g\n'
-          'P: ${item.proteinPer100g.toStringAsFixed(1)}g  '
-          'C: ${item.carbsPer100g.toStringAsFixed(1)}g  '
-          'F: ${item.fatPer100g.toStringAsFixed(1)}g',
-          style: Theme.of(context).textTheme.bodySmall,
+          '${item.cuisine} • ${item.calories} kcal • ${item.prepTimeMinutes} min',
         ),
-        isThreeLine: true,
         trailing: const Icon(Icons.add_circle_outline),
       ),
     );

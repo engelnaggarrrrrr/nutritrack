@@ -12,44 +12,37 @@ import 'package:nutritrack/widgets/calorie_progress_card.dart';
 import 'package:nutritrack/widgets/error_retry_view.dart';
 
 void main() {
-  test('FoodItem.fromJson parses valid Open Food Facts product', () {
+  test('FoodItem.fromJson parses valid recipe item', () {
     final json = {
-      'code': '123456',
-      'product_name': 'Rolled Oats',
-      'brands': 'Quaker',
-      'nutriments': {
-        'energy-kcal_100g': 389,
-        'proteins_100g': 16.9,
-        'carbohydrates_100g': 66.3,
-        'fat_100g': 6.9,
-      },
-      'image_front_small_url': 'https://example.com/oats.jpg',
+      'id': 4,
+      'name': 'Chicken Alfredo Pasta',
+      'cuisine': 'Italian',
+      'caloriesPerServing': 500,
+      'mealType': ['Lunch', 'Dinner'],
+      'prepTimeMinutes': 15,
     };
 
     final item = FoodItem.fromJson(json);
 
-    expect(item.name, 'Rolled Oats');
-    expect(item.brand, 'Quaker');
-    expect(item.caloriesPer100g, 389);
-    expect(item.proteinPer100g, 16.9);
-    expect(item.carbsPer100g, 66.3);
-    expect(item.fatPer100g, 6.9);
+    expect(item.id, 4);
+    expect(item.name, 'Chicken Alfredo Pasta');
+    expect(item.cuisine, 'Italian');
+    expect(item.calories, 500);
+    expect(item.mealType, 'Lunch');
+    expect(item.prepTimeMinutes, 15);
   });
 
   test('FoodApiService returns parsed items on 200 response', () async {
     final mockClient = MockClient((request) async {
       final body = jsonEncode({
-        'products': [
+        'recipes': [
           {
-            'code': '111',
-            'product_name': 'Banana',
-            'brands': 'Fresh',
-            'nutriments': {
-              'energy-kcal_100g': 89,
-              'proteins_100g': 1.1,
-              'carbohydrates_100g': 22.8,
-              'fat_100g': 0.3,
-            },
+            'id': 1,
+            'name': 'Grilled Chicken Salad',
+            'cuisine': 'American',
+            'caloriesPerServing': 320,
+            'mealType': ['Lunch'],
+            'prepTimeMinutes': 10,
           },
         ],
       });
@@ -57,11 +50,11 @@ void main() {
     });
 
     final service = FoodApiService(client: mockClient);
-    final results = await service.searchFoods('banana');
+    final results = await service.searchFoods('chicken');
 
     expect(results.length, 1);
-    expect(results.first.name, 'Banana');
-    expect(results.first.caloriesPer100g, 89);
+    expect(results.first.name, 'Grilled Chicken Salad');
+    expect(results.first.calories, 320);
   });
 
   test('FoodApiService throws FoodApiException on server error', () async {
@@ -69,30 +62,9 @@ void main() {
     final service = FoodApiService(client: mockClient);
 
     expect(
-      () => service.searchFoods('oats'),
+      () => service.searchFoods('pasta'),
       throwsA(isA<FoodApiException>()),
     );
-  });
-
-  testWidgets('CalorieProgressCard displays calories and macros',
-      (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: CalorieProgressCard(
-            consumed: 1200,
-            goal: 2000,
-            protein: 85.5,
-            carbs: 140.0,
-            fat: 35.2,
-          ),
-        ),
-      ),
-    );
-
-    expect(find.text('1200 / 2000 kcal'), findsOneWidget);
-    expect(find.text('800 kcal remaining today'), findsOneWidget);
-    expect(find.text('85.5 g'), findsOneWidget);
   });
 
   test('FoodApiService handles offline SocketException gracefully', () async {
@@ -118,7 +90,7 @@ void main() {
     final service = FoodApiService(client: mockClient);
 
     expect(
-      () => service.searchFoods('apple'),
+      () => service.searchFoods('salad'),
       throwsA(
         predicate<FoodApiException>(
           (e) => e.message.contains('timed out'),
@@ -132,16 +104,18 @@ void main() {
     final mockClient = MockClient((_) async {
       attempts++;
       if (attempts == 1) {
-        return http.Response(jsonEncode({'products': []}), 200);
+        return http.Response(jsonEncode({'recipes': []}), 200);
       }
       return http.Response(
         jsonEncode({
-          'products': [
+          'recipes': [
             {
-              'code': '999',
-              'product_name': 'Greek Yogurt',
-              'brands': 'Test',
-              'nutriments': {'energy-kcal_100g': 59},
+              'id': 2,
+              'name': 'Tomato Soup',
+              'cuisine': 'Mediterranean',
+              'caloriesPerServing': 180,
+              'mealType': ['Dinner'],
+              'prepTimeMinutes': 20,
             },
           ],
         }),
@@ -153,12 +127,29 @@ void main() {
       apiService: FoodApiService(client: mockClient),
     );
 
-    await provider.search('yogurt');
+    await provider.search('soup');
     expect(provider.status, SearchStatus.empty);
 
     await provider.retry();
     expect(provider.status, SearchStatus.loaded);
-    expect(provider.results.first.name, 'Greek Yogurt');
+    expect(provider.results.first.name, 'Tomato Soup');
+  });
+
+  testWidgets('CalorieProgressCard displays calories and remaining',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: CalorieProgressCard(
+            consumed: 1200,
+            goal: 2000,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('1200 / 2000 kcal'), findsOneWidget);
+    expect(find.text('800 kcal remaining today'), findsOneWidget);
   });
 
   testWidgets('ErrorRetryView invokes callback when Retry is tapped',

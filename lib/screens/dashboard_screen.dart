@@ -40,9 +40,6 @@ class DashboardScreen extends StatelessWidget {
           CalorieProgressCard(
             consumed: nutrition.todayCalories,
             goal: profile?.dailyCalorieGoal ?? 2000,
-            protein: nutrition.todayProtein,
-            carbs: nutrition.todayCarbs,
-            fat: nutrition.todayFat,
           ),
           const SizedBox(height: 20),
           Row(
@@ -76,11 +73,6 @@ class DashboardScreen extends StatelessWidget {
                   Text(
                     'No meals logged today yet.',
                     style: TextStyle(color: Colors.grey[600]),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Tap "Log Meal" or search in the Food tab.',
-                    style: TextStyle(color: Colors.grey[500], fontSize: 13),
                   ),
                 ],
               ),

@@ -1,16 +1,13 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
-import '../services/storage_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService;
   final FirestoreService _firestoreService;
-  final StorageService _storageService;
 
   StreamSubscription<User?>? _authSub;
 
@@ -23,10 +20,8 @@ class AuthProvider extends ChangeNotifier {
   AuthProvider({
     AuthService? authService,
     FirestoreService? firestoreService,
-    StorageService? storageService,
   })  : _authService = authService ?? AuthService(),
-        _firestoreService = firestoreService ?? FirestoreService(),
-        _storageService = storageService ?? StorageService() {
+        _firestoreService = firestoreService ?? FirestoreService() {
     _authSub = _authService.authStateChanges.listen(_onAuthChanged);
   }
 
@@ -51,9 +46,7 @@ class AuthProvider extends ChangeNotifier {
       _profile = loaded ??
           UserProfile(
             uid: firebaseUser.uid,
-            name: firebaseUser.displayName ??
-                firebaseUser.email?.split('@').first ??
-                'User',
+            name: firebaseUser.email?.split('@').first ?? 'User',
             email: firebaseUser.email ?? '',
           );
     } catch (_) {
@@ -79,7 +72,7 @@ class AuthProvider extends ChangeNotifier {
       _errorMessage = _mapAuthError(e.code);
       _setLoading(false);
       return false;
-    } catch (e) {
+    } catch (_) {
       _errorMessage = 'Login failed. Please try again.';
       _setLoading(false);
       return false;
@@ -96,10 +89,8 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     try {
       final cred = await _authService.signUp(email: email, password: password);
-      final uid = cred.user!.uid;
-
       final newProfile = UserProfile(
-        uid: uid,
+        uid: cred.user!.uid,
         name: name.trim(),
         email: email.trim(),
         dailyCalorieGoal: dailyCalorieGoal,
@@ -113,7 +104,7 @@ class AuthProvider extends ChangeNotifier {
       _errorMessage = _mapAuthError(e.code);
       _setLoading(false);
       return false;
-    } catch (e) {
+    } catch (_) {
       _errorMessage = 'Could not create account. Please try again.';
       _setLoading(false);
       return false;
@@ -127,27 +118,12 @@ class AuthProvider extends ChangeNotifier {
     if (_profile == null) return;
     _setLoading(true);
     try {
-      final updated = _profile!.copyWith(
+      final updated = UserProfile(
+        uid: _profile!.uid,
         name: name.trim(),
+        email: _profile!.email,
         dailyCalorieGoal: dailyCalorieGoal,
       );
-      await _firestoreService.saveUserProfile(updated);
-      _profile = updated;
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  Future<void> updateProfilePhoto(File imageFile) async {
-    if (_profile == null) return;
-    _setLoading(true);
-    try {
-      final url = await _storageService.uploadImage(
-        file: imageFile,
-        folder: 'profile_photos',
-        fileName: '${_profile!.uid}.jpg',
-      );
-      final updated = _profile!.copyWith(photoUrl: url);
       await _firestoreService.saveUserProfile(updated);
       _profile = updated;
     } finally {

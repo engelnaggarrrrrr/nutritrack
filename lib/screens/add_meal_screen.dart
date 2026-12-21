@@ -1,6 +1,4 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../models/food_item.dart';
 import '../providers/nutrition_provider.dart';
@@ -18,14 +16,8 @@ class _AddMealScreenState extends State<AddMealScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _caloriesController = TextEditingController();
-  final _proteinController = TextEditingController();
-  final _carbsController = TextEditingController();
-  final _fatController = TextEditingController();
-  final _gramsController = TextEditingController(text: '100');
 
   String _mealType = 'Breakfast';
-  File? _pickedImage;
-
   final List<String> _mealTypes = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 
   @override
@@ -34,30 +26,8 @@ class _AddMealScreenState extends State<AddMealScreen> {
     final food = widget.initialFood;
     if (food != null) {
       _nameController.text = food.name;
-      _applyGrams(100);
-    }
-  }
-
-  void _applyGrams(double grams) {
-    final food = widget.initialFood;
-    if (food == null) return;
-    final factor = grams / 100.0;
-    _caloriesController.text = (food.caloriesPer100g * factor).round().toString();
-    _proteinController.text = (food.proteinPer100g * factor).toStringAsFixed(1);
-    _carbsController.text = (food.carbsPer100g * factor).toStringAsFixed(1);
-    _fatController.text = (food.fatPer100g * factor).toStringAsFixed(1);
-  }
-
-  Future<void> _pickPhoto() async {
-    final picker = ImagePicker();
-    final xFile = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 75,
-    );
-    if (xFile != null) {
-      setState(() {
-        _pickedImage = File(xFile.path);
-      });
+      _caloriesController.text = food.calories.toString();
+      _mealType = food.mealType;
     }
   }
 
@@ -69,12 +39,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
       await nutrition.addMeal(
         name: _nameController.text,
         calories: int.parse(_caloriesController.text.trim()),
-        protein: double.tryParse(_proteinController.text.trim()) ?? 0,
-        carbs: double.tryParse(_carbsController.text.trim()) ?? 0,
-        fat: double.tryParse(_fatController.text.trim()) ?? 0,
         mealType: _mealType,
-        photoFile: _pickedImage,
-        existingImageUrl: widget.initialFood?.imageUrl,
       );
       if (mounted) {
         Navigator.of(context).pop();
@@ -92,10 +57,6 @@ class _AddMealScreenState extends State<AddMealScreen> {
   void dispose() {
     _nameController.dispose();
     _caloriesController.dispose();
-    _proteinController.dispose();
-    _carbsController.dispose();
-    _fatController.dispose();
-    _gramsController.dispose();
     super.dispose();
   }
 
@@ -135,24 +96,6 @@ class _AddMealScreenState extends State<AddMealScreen> {
                   if (val != null) setState(() => _mealType = val);
                 },
               ),
-              if (widget.initialFood != null) ...[
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _gramsController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Serving Size (grams)',
-                    border: OutlineInputBorder(),
-                    helperText: 'Adjust grams to recalculate nutrition values',
-                  ),
-                  onChanged: (val) {
-                    final grams = double.tryParse(val);
-                    if (grams != null && grams > 0) {
-                      _applyGrams(grams);
-                    }
-                  },
-                ),
-              ],
               const SizedBox(height: 14),
               TextFormField(
                 controller: _caloriesController,
@@ -167,67 +110,6 @@ class _AddMealScreenState extends State<AddMealScreen> {
                   return null;
                 },
               ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _proteinController,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Protein (g)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _carbsController,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Carbs (g)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _fatController,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Fat (g)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: _pickPhoto,
-                icon: const Icon(Icons.photo_camera_outlined),
-                label: Text(
-                  _pickedImage == null
-                      ? 'Add Meal Photo (Optional)'
-                      : 'Change Meal Photo',
-                ),
-              ),
-              if (_pickedImage != null) ...[
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.file(
-                    _pickedImage!,
-                    height: 160,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ],
               const SizedBox(height: 22),
               FilledButton(
                 onPressed: isSaving ? null : _saveMeal,

@@ -4,23 +4,15 @@ class MealEntry {
   final String id;
   final String name;
   final int calories;
-  final double protein;
-  final double carbs;
-  final double fat;
   final String mealType;
   final DateTime date;
-  final String? imageUrl;
 
   MealEntry({
     required this.id,
     required this.name,
     required this.calories,
-    required this.protein,
-    required this.carbs,
-    required this.fat,
     required this.mealType,
     required this.date,
-    this.imageUrl,
   });
 
   factory MealEntry.fromMap(Map<String, dynamic> map, String id) {
@@ -36,12 +28,8 @@ class MealEntry {
       id: id,
       name: (map['name'] ?? '').toString(),
       calories: (map['calories'] as num?)?.toInt() ?? 0,
-      protein: (map['protein'] as num?)?.toDouble() ?? 0.0,
-      carbs: (map['carbs'] as num?)?.toDouble() ?? 0.0,
-      fat: (map['fat'] as num?)?.toDouble() ?? 0.0,
       mealType: (map['mealType'] ?? 'Snack').toString(),
       date: parsedDate,
-      imageUrl: map['imageUrl'] as String?,
     );
   }
 
@@ -49,12 +37,8 @@ class MealEntry {
     return {
       'name': name,
       'calories': calories,
-      'protein': protein,
-      'carbs': carbs,
-      'fat': fat,
       'mealType': mealType,
       'date': Timestamp.fromDate(date),
-      'imageUrl': imageUrl,
     };
   }
 }

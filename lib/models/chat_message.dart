@@ -5,7 +5,6 @@ class ChatMessage {
   final String senderId;
   final String senderName;
   final String text;
-  final String? imageUrl;
   final DateTime timestamp;
   final List<String> seenBy;
 
@@ -14,7 +13,6 @@ class ChatMessage {
     required this.senderId,
     required this.senderName,
     required this.text,
-    this.imageUrl,
     required this.timestamp,
     required this.seenBy,
   });
@@ -36,7 +34,6 @@ class ChatMessage {
       senderId: (map['senderId'] ?? '').toString(),
       senderName: (map['senderName'] ?? 'User').toString(),
       text: (map['text'] ?? '').toString(),
-      imageUrl: map['imageUrl'] as String?,
       timestamp: parsedTime,
       seenBy: seenList,
     );
@@ -47,7 +44,6 @@ class ChatMessage {
       'senderId': senderId,
       'senderName': senderName,
       'text': text,
-      'imageUrl': imageUrl,
       'timestamp': Timestamp.fromDate(timestamp),
       'seenBy': seenBy,
     };

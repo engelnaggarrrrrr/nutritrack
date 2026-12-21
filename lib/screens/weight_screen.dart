@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../providers/nutrition_provider.dart';
-import '../widgets/weight_chart.dart';
 
 class WeightScreen extends StatelessWidget {
   const WeightScreen({super.key});
@@ -58,11 +57,19 @@ class WeightScreen extends StatelessWidget {
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
                 final value = double.parse(weightController.text.trim());
-                await context
-                    .read<NutritionProvider>()
-                    .addWeight(value, note: noteController.text);
-                if (dialogContext.mounted) {
-                  Navigator.of(dialogContext).pop();
+                try {
+                  await context
+                      .read<NutritionProvider>()
+                      .addWeight(value, note: noteController.text);
+                  if (dialogContext.mounted) {
+                    Navigator.of(dialogContext).pop();
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Could not save weight: $e')),
+                    );
+                  }
                 }
               },
               child: const Text('Save'),
@@ -119,7 +126,9 @@ class WeightScreen extends StatelessWidget {
                         '${change >= 0 ? '+' : ''}${change.toStringAsFixed(1)} kg',
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: change <= 0 ? Colors.green[800] : Colors.orange[900],
+                          color: change <= 0
+                              ? Colors.green[800]
+                              : Colors.orange[900],
                         ),
                       ),
                     ),
@@ -127,11 +136,7 @@ class WeightScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          if (weights.isNotEmpty) ...[
-            WeightChart(entries: weights),
-            const SizedBox(height: 16),
-          ],
+          const SizedBox(height: 16),
           Text(
             'Weight History',
             style: Theme.of(context)
@@ -152,7 +157,8 @@ class WeightScreen extends StatelessWidget {
             )
           else
             ...weights.map((entry) {
-              final dateStr = DateFormat('MMM d, yyyy • h:mm a').format(entry.date);
+              final dateStr =
+                  DateFormat('MMM d, yyyy • h:mm a').format(entry.date);
               return Card(
                 margin: const EdgeInsets.symmetric(vertical: 5),
                 child: ListTile(

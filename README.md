@@ -1,15 +1,15 @@
 # NutriTrack
 
-NutriTrack is a Flutter mobile application for tracking daily calories, macronutrients, and body weight. It uses Firebase for authentication, real-time storage, and image uploads, and integrates with the Open Food Facts REST API for searching food nutrition values.
+NutriTrack is a Flutter mobile application for tracking daily calories and body weight. It uses Firebase for authentication and real-time data storage, and integrates with the DummyJSON Recipes REST API for searching meal calories.
 
 ## Features
 
 - **User Authentication (Firebase Auth):** Sign up, sign in, and sign out with email and password.
-- **Daily Calorie & Macro Dashboard (Cloud Firestore):** Track daily calories, protein, carbs, and fat against a customizable daily calorie goal with real-time updates.
-- **Live Food Search (Open Food Facts API):** Search real food items by name, view calories and macros per 100g, adjust serving size in grams, and log directly to today's meals. Handles loading, empty results, timeout, and offline errors with a Retry button.
-- **Weight Tracker (Cloud Firestore):** Log body weight entries with optional notes, view total weight change, and monitor recent progress on a trend chart.
-- **Meal & Profile Photos (Firebase Storage):** Upload optional meal photos and update the user profile picture.
-- **Real-Time Community Chat (Bonus):** Live group chat backed by Cloud Firestore with instant delivery, meal image sharing, and read receipts (`seenBy`).
+- **Daily Calorie Dashboard (Cloud Firestore):** Track daily calories against a customizable daily calorie goal with real-time updates and progress animation.
+- **Live Food Search (DummyJSON Recipes API):** Search meals by name, view calories per serving and preparation time, and tap any meal to pre-fill the Log Meal form. Handles loading, empty results, timeout, and offline errors with a Retry button.
+- **Weight Tracker (Cloud Firestore):** Log body weight entries with optional notes, view total weight change, and manage weight history in real time.
+- **Profile & Goal Settings:** Update display name and daily calorie goal.
+- **Real-Time Community Chat (Bonus):** Live group chat backed by Cloud Firestore with instant delivery and read receipts (`seenBy`).
 
 ## Project Structure
 
@@ -25,7 +25,6 @@ lib/
   services/
     auth_service.dart
     firestore_service.dart
-    storage_service.dart
     food_api_service.dart
   providers/
     auth_provider.dart
@@ -44,7 +43,6 @@ lib/
   widgets/
     calorie_progress_card.dart
     meal_tile.dart
-    weight_chart.dart
     error_retry_view.dart
 ```
 
@@ -56,13 +54,8 @@ lib/
    ```
 2. Create a Firebase project in the Firebase Console and enable:
    - **Authentication** (Email/Password)
-   - **Cloud Firestore**
-   - **Firebase Storage**
-3. Connect the app to your Firebase project:
-   - For Android, download `google-services.json` and place it in `android/app/google-services.json` (also apply the Google Services plugin in Gradle), or run:
-     ```bash
-     flutterfire configure
-     ```
+   - **Cloud Firestore** (with authenticated user security rules)
+3. Place `google-services.json` inside `android/app/google-services.json`.
 4. Run the app:
    ```bash
    flutter run
@@ -74,4 +67,4 @@ lib/
 
 ## External API
 
-- **Open Food Facts API:** `https://world.openfoodfacts.org/cgi/search.pl` (no API key required).
+- **DummyJSON Recipes API:** `https://dummyjson.com/recipes/search?q=<query>` (no API key required).

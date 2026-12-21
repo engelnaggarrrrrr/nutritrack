@@ -1,6 +1,4 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 
@@ -33,41 +31,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
-  Future<void> _changePhoto() async {
-    final picker = ImagePicker();
-    final xFile = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 75,
-    );
-    if (xFile == null || !mounted) return;
-
+  Future<void> _saveProfile() async {
+    if (!_formKey.currentState!.validate()) return;
+    final goal = int.parse(_goalController.text.trim());
     try {
-      await context.read<AuthProvider>().updateProfilePhoto(File(xFile.path));
+      await context.read<AuthProvider>().updateGoal(
+            name: _nameController.text,
+            dailyCalorieGoal: goal,
+          );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile photo updated')),
+          const SnackBar(content: Text('Profile saved')),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Upload failed: $e')),
+          SnackBar(content: Text('Could not save profile: $e')),
         );
       }
-    }
-  }
-
-  Future<void> _saveProfile() async {
-    if (!_formKey.currentState!.validate()) return;
-    final goal = int.parse(_goalController.text.trim());
-    await context.read<AuthProvider>().updateGoal(
-          name: _nameController.text,
-          dailyCalorieGoal: goal,
-        );
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile saved')),
-      );
     }
   }
 
@@ -85,29 +67,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Stack(
-                  children: [
-                    CircleAvatar(
-                      radius: 48,
-                      backgroundImage: (profile?.photoUrl != null &&
-                              profile!.photoUrl!.isNotEmpty)
-                          ? NetworkImage(profile.photoUrl!)
-                          : null,
-                      child: (profile?.photoUrl == null ||
-                              profile!.photoUrl!.isEmpty)
-                          ? const Icon(Icons.person, size: 48)
-                          : null,
-                    ),
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      child: IconButton.filled(
-                        onPressed: auth.isLoading ? null : _changePhoto,
-                        icon: const Icon(Icons.camera_alt, size: 18),
-                      ),
-                    ),
-                  ],
+              const Center(
+                child: CircleAvatar(
+                  radius: 42,
+                  child: Icon(Icons.person, size: 42),
                 ),
               ),
               const SizedBox(height: 10),

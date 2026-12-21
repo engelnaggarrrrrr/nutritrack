@@ -1,14 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import '../models/meal_entry.dart';
 import '../models/weight_entry.dart';
 import '../services/firestore_service.dart';
-import '../services/storage_service.dart';
 
 class NutritionProvider extends ChangeNotifier {
   final FirestoreService _firestoreService;
-  final StorageService _storageService;
 
   String? _currentUid;
   StreamSubscription<List<MealEntry>>? _mealsSub;
@@ -18,11 +15,8 @@ class NutritionProvider extends ChangeNotifier {
   List<WeightEntry> _weights = [];
   bool _isSaving = false;
 
-  NutritionProvider({
-    FirestoreService? firestoreService,
-    StorageService? storageService,
-  })  : _firestoreService = firestoreService ?? FirestoreService(),
-        _storageService = storageService ?? StorageService();
+  NutritionProvider({FirestoreService? firestoreService})
+      : _firestoreService = firestoreService ?? FirestoreService();
 
   List<MealEntry> get allMeals => _meals;
   List<WeightEntry> get weights => _weights;
@@ -39,14 +33,6 @@ class NutritionProvider extends ChangeNotifier {
 
   int get todayCalories =>
       todayMeals.fold(0, (sum, item) => sum + item.calories);
-
-  double get todayProtein =>
-      todayMeals.fold(0.0, (sum, item) => sum + item.protein);
-
-  double get todayCarbs =>
-      todayMeals.fold(0.0, (sum, item) => sum + item.carbs);
-
-  double get todayFat => todayMeals.fold(0.0, (sum, item) => sum + item.fat);
 
   double? get latestWeight =>
       _weights.isEmpty ? null : _weights.first.weightKg;
@@ -83,39 +69,19 @@ class NutritionProvider extends ChangeNotifier {
   Future<void> addMeal({
     required String name,
     required int calories,
-    required double protein,
-    required double carbs,
-    required double fat,
     required String mealType,
-    File? photoFile,
-    String? existingImageUrl,
   }) async {
     if (_currentUid == null) return;
     _isSaving = true;
     notifyListeners();
 
     try {
-      String? imageUrl = existingImageUrl;
-      if (photoFile != null) {
-        final fileName =
-            '${_currentUid}_${DateTime.now().millisecondsSinceEpoch}.jpg';
-        imageUrl = await _storageService.uploadImage(
-          file: photoFile,
-          folder: 'meal_photos',
-          fileName: fileName,
-        );
-      }
-
       final meal = MealEntry(
         id: '',
         name: name.trim(),
         calories: calories,
-        protein: protein,
-        carbs: carbs,
-        fat: fat,
         mealType: mealType,
         date: DateTime.now(),
-        imageUrl: imageUrl,
       );
       await _firestoreService.addMeal(_currentUid!, meal);
     } finally {

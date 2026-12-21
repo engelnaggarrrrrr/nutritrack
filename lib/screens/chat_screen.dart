@@ -1,12 +1,9 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/chat_message.dart';
 import '../providers/auth_provider.dart';
 import '../services/firestore_service.dart';
-import '../services/storage_service.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -18,7 +15,6 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final _messageController = TextEditingController();
   final _firestoreService = FirestoreService();
-  final _storageService = StorageService();
   bool _sending = false;
 
   @override
@@ -27,38 +23,24 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  Future<void> _sendMessage({File? imageFile}) async {
+  Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
-    if (text.isEmpty && imageFile == null) return;
+    if (text.isEmpty) return;
 
     final auth = context.read<AuthProvider>();
-    final profile = auth.profile;
     final user = auth.user;
     if (user == null) return;
 
     setState(() => _sending = true);
     try {
-      String? imageUrl;
-      if (imageFile != null) {
-        final fileName =
-            '${user.uid}_${DateTime.now().millisecondsSinceEpoch}.jpg';
-        imageUrl = await _storageService.uploadImage(
-          file: imageFile,
-          folder: 'chat_images',
-          fileName: fileName,
-        );
-      }
-
       final message = ChatMessage(
         id: '',
         senderId: user.uid,
-        senderName: profile?.name ?? 'User',
+        senderName: auth.profile?.name ?? 'User',
         text: text,
-        imageUrl: imageUrl,
         timestamp: DateTime.now(),
         seenBy: [user.uid],
       );
-
       await _firestoreService.sendChatMessage(message);
       _messageController.clear();
     } catch (e) {
@@ -69,17 +51,6 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     } finally {
       if (mounted) setState(() => _sending = false);
-    }
-  }
-
-  Future<void> _pickAndSendImage() async {
-    final picker = ImagePicker();
-    final xFile = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 70,
-    );
-    if (xFile != null) {
-      await _sendMessage(imageFile: File(xFile.path));
     }
   }
 
@@ -106,7 +77,7 @@ class _ChatScreenState extends State<ChatScreen> {
               if (messages.isEmpty) {
                 return Center(
                   child: Text(
-                    'No messages yet. Share a healthy meal or tip!',
+                    'No messages yet. Say hello to the community!',
                     style: TextStyle(color: Colors.grey[600]),
                   ),
                 );
@@ -135,14 +106,9 @@ class _ChatScreenState extends State<ChatScreen> {
         SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
             child: Row(
               children: [
-                IconButton(
-                  onPressed: _sending ? null : _pickAndSendImage,
-                  icon: const Icon(Icons.image_outlined),
-                  tooltip: 'Share meal photo',
-                ),
                 Expanded(
                   child: TextField(
                     controller: _messageController,
@@ -160,9 +126,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 IconButton.filled(
-                  onPressed: _sending ? null : () => _sendMessage(),
+                  onPressed: _sending ? null : _sendMessage,
                   icon: _sending
                       ? const SizedBox(
                           width: 18,
@@ -222,22 +188,7 @@ class _ChatBubble extends StatelessWidget {
                   ),
                 ),
               ),
-            if (message.imageUrl != null && message.imageUrl!.isNotEmpty) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.network(
-                  message.imageUrl!,
-                  height: 150,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) =>
-                      const Icon(Icons.broken_image_outlined),
-                ),
-              ),
-              if (message.text.isNotEmpty) const SizedBox(height: 6),
-            ],
-            if (message.text.isNotEmpty)
-              Text(message.text, style: const TextStyle(fontSize: 15)),
+            Text(message.text, style: const TextStyle(fontSize: 15)),
             const SizedBox(height: 4),
             Row(
               mainAxisSize: MainAxisSize.min,

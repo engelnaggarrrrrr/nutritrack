@@ -22,23 +22,15 @@ class FoodApiService {
     if (cleanQuery.isEmpty) return [];
 
     final uri = Uri.https(
-      'world.openfoodfacts.org',
-      '/cgi/search.pl',
-      {
-        'search_terms': cleanQuery,
-        'search_simple': '1',
-        'action': 'process',
-        'json': '1',
-        'page_size': '20',
-        'fields': 'code,product_name,brands,nutriments,image_front_small_url',
-      },
+      'dummyjson.com',
+      '/recipes/search',
+      {'q': cleanQuery, 'limit': '20'},
     );
 
     try {
-      final response = await _client.get(
-        uri,
-        headers: {'User-Agent': 'NutriTrack-Flutter-App/1.0'},
-      ).timeout(const Duration(seconds: 12));
+      final response = await _client
+          .get(uri)
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode != 200) {
         throw FoodApiException(
@@ -47,12 +39,11 @@ class FoodApiService {
       }
 
       final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-      final rawProducts = (decoded['products'] as List<dynamic>?) ?? [];
+      final rawRecipes = (decoded['recipes'] as List<dynamic>?) ?? [];
 
-      return rawProducts
+      return rawRecipes
           .whereType<Map<String, dynamic>>()
           .map(FoodItem.fromJson)
-          .where((item) => item.name != 'Unknown Food')
           .toList();
     } on SocketException {
       throw FoodApiException(
@@ -60,7 +51,7 @@ class FoodApiService {
       );
     } on TimeoutException {
       throw FoodApiException(
-        'Request timed out. The nutrition server took too long to respond.',
+        'Request timed out. Please try again.',
       );
     } on FormatException {
       throw FoodApiException('Could not read the response from the server.');

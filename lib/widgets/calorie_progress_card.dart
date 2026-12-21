@@ -3,17 +3,11 @@ import 'package:flutter/material.dart';
 class CalorieProgressCard extends StatelessWidget {
   final int consumed;
   final int goal;
-  final double protein;
-  final double carbs;
-  final double fat;
 
   const CalorieProgressCard({
     super.key,
     required this.consumed,
     required this.goal,
-    required this.protein,
-    required this.carbs,
-    required this.fat,
   });
 
   @override
@@ -80,68 +74,9 @@ class CalorieProgressCard extends StatelessWidget {
                         : colorScheme.onSurfaceVariant,
                   ),
             ),
-            const Divider(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: _MacroColumn(
-                    label: 'Protein',
-                    grams: protein,
-                    color: Colors.teal,
-                  ),
-                ),
-                Expanded(
-                  child: _MacroColumn(
-                    label: 'Carbs',
-                    grams: carbs,
-                    color: Colors.orange,
-                  ),
-                ),
-                Expanded(
-                  child: _MacroColumn(
-                    label: 'Fat',
-                    grams: fat,
-                    color: Colors.purple,
-                  ),
-                ),
-              ],
-            ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _MacroColumn extends StatelessWidget {
-  final String label;
-  final double grams;
-  final Color color;
-
-  const _MacroColumn({
-    required this.label,
-    required this.grams,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          '${grams.toStringAsFixed(1)} g',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ],
     );
   }
 }
